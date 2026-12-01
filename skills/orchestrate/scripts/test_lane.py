@@ -69,5 +69,26 @@ class FindAgent(unittest.TestCase):
         self.assertEqual(lane.find_agent(run, "7"), lane.agent_name(run, "7"))
 
 
+class ReviewRoundCap(unittest.TestCase):
+    """A ticket gets at most two completed review rounds; a round whose reviewer died doesn't count."""
+
+    def test_first_and_second_rounds_are_allowed(self) -> None:
+        self.assertIsNone(lane.review_budget_refusal("283", {}))
+        self.assertIsNone(lane.review_budget_refusal("283", {"review_rounds_completed": 1}))
+
+    def test_a_third_round_is_refused_and_says_what_to_do(self) -> None:
+        refusal = lane.review_budget_refusal("283", {"review_rounds_completed": 2})
+        self.assertIsNotNone(refusal)
+        assert refusal is not None
+        self.assertIn("283", refusal)
+        self.assertIn("2", refusal)
+        self.assertIn("rethink", refusal)
+        self.assertIn("accept", refusal)
+
+    def test_rounds_with_a_missing_review_do_not_count(self) -> None:
+        # Three rounds started, but one died with a reviewer MISSING: one more is allowed.
+        self.assertIsNone(lane.review_budget_refusal("283", {"review_rounds": 3, "review_rounds_completed": 1}))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

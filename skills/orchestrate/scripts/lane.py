@@ -251,10 +251,35 @@ def reviewer_command(harness: str, model: str, brief: str, out: Path) -> str:
     return shlex.join(cmd)
 
 
+#: A ticket gets at most this many completed review rounds (SKILL.md step 7). Serious findings
+#: left after the last one mean the ticket is rethought, not reviewed again; minor ones are
+#: recorded and accepted.
+MAX_REVIEW_ROUNDS = 2
+
+
+def review_budget_refusal(ticket: str, lane: dict) -> str | None:
+    """Why another review round of `ticket` is refused, or None when one is allowed. Only rounds
+    whose two reviews were both written count: a round a dead reviewer left MISSING is retried
+    free."""
+    done = int(lane.get("review_rounds_completed", 0))
+    if done < MAX_REVIEW_ROUNDS:
+        return None
+    return (f"ticket {ticket} has had {done} completed review rounds, the most it gets "
+            f"({MAX_REVIEW_ROUNDS}). Do not review it again. Serious findings left: stop the lane "
+            "and rethink the ticket with the user (re-scope, re-split or re-brief). Minor findings "
+            "left: accept them, recording each with its reason in the ticket report and the "
+            "decision log, and merge.")
+
+
 def review(run_dir: Path, ticket: str, harness: str, model: str, standards: str, spec: str) -> int:
     """Both axes in parallel, as separate one-shot processes in the ticket's review pane."""
     layout = load_layout(run_dir)
     lane = layout["tickets"][ticket]
+    refusal = review_budget_refusal(ticket, lane)
+    if refusal:
+        save_layout(run_dir, layout)  # unchanged; releases the lock
+        print(f"REVIEW {ticket} REFUSED: {refusal}")
+        return 4
     lane["review_rounds"] += 1
     rnd = lane["review_rounds"]
     save_layout(run_dir, layout)
@@ -280,6 +305,11 @@ def review(run_dir: Path, ticket: str, harness: str, model: str, standards: str,
     herdr("pane", "run", lane["review"], f"bash {shlex.quote(str(script))}")
     herdr("pane", "wait-output", lane["review"], "--match", marker, "--source", "recent-unwrapped", check=False)
     missing = [axis for axis, out in outs.items() if not (out.exists() and out.stat().st_size > 0)]
+    if not missing:
+        layout = load_layout(run_dir)
+        done = layout["tickets"][ticket].get("review_rounds_completed", 0) + 1
+        layout["tickets"][ticket]["review_rounds_completed"] = done
+        save_layout(run_dir, layout)
     print(f"REVIEW {ticket} round {rnd} settled: " + ", ".join(
         f"{axis}={'present' if axis not in missing else 'MISSING'}" for axis in outs))
     for axis in missing:
@@ -319,7 +349,8 @@ def main(argv: list[str]) -> int:
             lane = layout["tickets"].get(ticket, {})
             agent = herdr("agent", "get", find_agent(run_dir, ticket), check=False).get("result", {}).get("agent", {})
             print(f"{ticket}\t{lane.get('tab', '?')} {lane.get('label', '')}\timplementer={agent.get('agent_status', 'gone')}"
-                  f"\treview_rounds={lane.get('review_rounds', 0)}")
+                  f"\treview_rounds={lane.get('review_rounds_completed', 0)}/{MAX_REVIEW_ROUNDS}"
+                  f" (started {lane.get('review_rounds', 0)})")
         return 0
     if cmd == "tail":
         ticket, which = rest[0], (rest[1] if len(rest) > 1 else "impl")
