@@ -72,11 +72,11 @@ python3 <skill>/scripts/lane.py adopt <run-dir> 287 "#287 release config" <workt
 Run in the background:
 
 ```bash
-python3 <skill>/scripts/lane.py review <run-dir> 283 pi openai-codex/gpt-6.2-sol \
+python3 <skill>/scripts/lane.py review <run-dir> 283 codex gpt-6.2-sol \
     <run-dir>/briefs/283-review-standards.md <run-dir>/briefs/283-review-spec.md
 ```
 
-Fallbacks: `openai-codex/gpt-6.2-astra` on pi, then Claude Opus when neither Codex model is live
+Fallbacks: `gpt-6.2-astra` on the Codex CLI, then Claude Opus when neither Codex model is live
 (or when Codex implemented the ticket):
 
 ```bash

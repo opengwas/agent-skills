@@ -124,8 +124,8 @@ hold an expired key or an exhausted plan. Record the live chains in `state.json`
 |---|---|---|
 | Orchestrator (you) | Claude Opus 5.5 → Fable 5.2 → Sonnet 5.5 for quiet monitoring stretches | Claude Code: this skill and Herdr run there |
 | Implementer | `opencode-go/kimi-k3.1-pro` → Claude Sonnet 5.5 | pi, then Claude Code (`claude --model claude-sonnet-5-5`) |
-| Escalation implementer | Claude Opus 5.5 → `openai-codex/gpt-6.2-sol` | Claude Code, then pi, in the ticket's implementer pane |
-| Reviewer | `openai-codex/gpt-6.2-sol` → `openai-codex/gpt-6.2-astra` → Claude Opus 5.5 | pi, pi, Claude Code, in the ticket's reviewer pane |
+| Escalation implementer | Claude Opus 5.5 → `gpt-6.2-sol` | Claude Code, then the Codex CLI, in the ticket's implementer pane |
+| Reviewer | `gpt-6.2-sol` → `gpt-6.2-astra` → Claude Opus 5.5 | the Codex CLI (`codex`), twice, then Claude Code, in the ticket's reviewer pane |
 | Cheap lane (opt-in) | `opencode-go/glm-5.3-flash` → `opencode-go/deepseek-v4.1-flash` | pi; only for trivial, tightly specified tickets, chosen per ticket |
 | Owner survey (step 4) | Claude Haiku 5.5 → `gemini-3.8-flash` | an Explore subagent; else the Gemini CLI headless (below) |
 
@@ -156,6 +156,11 @@ implementer models (Kimi K3.1 Pro and Sonnet 5.5) and record review rounds per t
 The Gemini CLI survey call, when Haiku is not live:
 `GEMINI_CLI_TRUST_WORKSPACE=true gemini -m gemini-3.8-flash -p "<pointer to the survey brief>"`,
 run from the worktree. Without the trust variable it refuses to run headless.
+
+**Codex runs through its own CLI** (harness `codex`), never pi's `openai-codex` route: that route has a usage
+limit of its own and reported Codex dead on 1 Dec 2026 while the user's plan had headroom. A probe failure is
+not a dead model until you have read it: a 503 or an overload is an outage (the probe retries once), and a
+quota message from one harness says nothing about another.
 
 Re-probe when a lane dies with an auth, quota or credit error. Mark that model dead in
 `state.json` and restart the lane on the next live model. The lane's worktree and commits

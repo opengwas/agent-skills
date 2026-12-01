@@ -90,5 +90,22 @@ class ReviewRoundCap(unittest.TestCase):
         self.assertIsNone(lane.review_budget_refusal("283", {"review_rounds": 3, "review_rounds_completed": 1}))
 
 
+class CodexHarness(unittest.TestCase):
+    """Codex runs through its own CLI: pi's openai-codex route has its own usage limit."""
+
+    def test_reviewer_runs_codex_exec_with_the_model(self) -> None:
+        cmd = lane.reviewer_command("codex", "gpt-6.2-sol", "/b.md", Path("/r.md"))
+        self.assertTrue(cmd.startswith("codex exec --skip-git-repo-check -m gpt-6.2-sol "), cmd)
+        self.assertIn("/b.md", cmd)
+        self.assertIn("/r.md", cmd)
+
+    def test_implementer_args_name_the_model(self) -> None:
+        self.assertEqual(lane.implementer_args("codex", "gpt-6.2-sol"), ["-m", "gpt-6.2-sol"])
+
+    def test_unknown_harness_is_refused(self) -> None:
+        with self.assertRaises(SystemExit):
+            lane.implementer_args("opencode", "x")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

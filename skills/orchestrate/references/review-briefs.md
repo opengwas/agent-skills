@@ -2,7 +2,7 @@
 
 These two briefs carry the `code-review` skill's two axes. `lane.py review` runs them in
 parallel, as separate one-shot processes in the ticket's reviewer pane. Use whichever
-reviewer the chain gives you: `openai-codex/gpt-6.2-sol` or `gpt-6.2-astra` on pi, or Claude
+reviewer the chain gives you: `gpt-6.2-sol` or `gpt-6.2-astra` on the Codex CLI, or Claude
 Opus 5.5 on Claude Code (always Opus when Codex implemented the ticket). The briefs are the same for both.
 
 The axes stay separate on purpose. Code can follow every standard and still build the
