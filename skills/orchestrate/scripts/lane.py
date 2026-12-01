@@ -22,7 +22,7 @@ run_in_background):
   lane.py stop    <run-dir> <ticket>               close the ticket's tab (only tabs this run made)
   lane.py cleanup <run-dir>                        close every ticket tab this run made
 
-<harness> is `pi` (any pi model: opencode-go/kimi-k3.1-pro, openai-codex/gpt-6.2-sol, ...)
+<harness> is `pi` (any pi model: opencode-go/kimi-k3.1-pro, ...), `codex` (gpt-6.2-sol, ...)
 or `claude` (Claude Code: claude-haiku-5-5, claude-sonnet-5-5, claude-opus-5-5). Workers write their report to
 <run-dir>/reports/<ticket>.md and reviewers to <run-dir>/reviews/<ticket>-{standards,spec}.md.
 Files are the reliable channel; reading the TUI viewport is not.
@@ -182,14 +182,7 @@ def start(run_dir: Path, ticket: str, label: str, harness: str, model: str, cwd:
     layout["tickets"][ticket] = {"tab": made["tab"]["tab_id"], "label": label, "impl": impl, "review": review,
                                  "cwd": cwd, "harness": harness, "model": model, "review_rounds": 0}
     save_layout(run_dir, layout)
-    if harness == "pi":
-        args = ["--model", model, "--thinking", "high"]
-        if TDD_SKILL.exists():
-            args += ["--skill", str(TDD_SKILL)]
-    elif harness == "claude":
-        args = ["--model", model, "--permission-mode", CLAUDE_PERMISSION_MODE]
-    else:
-        sys.exit(f"unknown harness {harness!r}: use pi or claude")
+    args = implementer_args(harness, model)
     name = agent_name(run_dir, ticket)
     # A fresh tab's shell can still be starting (the user's profile runs first); Herdr then
     # refuses with "not an available shell". Retry for up to a minute rather than fail.
@@ -212,6 +205,22 @@ def start(run_dir: Path, ticket: str, label: str, harness: str, model: str, cwd:
         return 4
     result = herdr("agent", "prompt", name, pointer(brief, run_dir / "reports" / f"{ticket}.md"), "--wait", check=False)
     return settle_summary(run_dir, ticket, result)
+
+
+def implementer_args(harness: str, model: str) -> list[str]:
+    """The interactive agent's arguments for an implementer pane. Codex runs through its own
+    CLI (the user's config sets approval and reasoning effort): pi's openai-codex route has a
+    usage limit of its own, which made Codex look dead when it was not."""
+    if harness == "pi":
+        args = ["--model", model, "--thinking", "high"]
+        if TDD_SKILL.exists():
+            args += ["--skill", str(TDD_SKILL)]
+        return args
+    if harness == "claude":
+        return ["--model", model, "--permission-mode", CLAUDE_PERMISSION_MODE]
+    if harness == "codex":
+        return ["-m", model]
+    sys.exit(f"unknown harness {harness!r}: use pi, claude or codex")
 
 
 def adopt(run_dir: Path, ticket: str, label: str, cwd: str) -> int:
@@ -246,8 +255,10 @@ def reviewer_command(harness: str, model: str, brief: str, out: Path) -> str:
         cmd = ["pi", "-p", "--model", model, "--no-session", "--thinking", "high", message]
     elif harness == "claude":
         cmd = ["claude", "-p", "--model", model, "--permission-mode", CLAUDE_PERMISSION_MODE, message]
+    elif harness == "codex":
+        cmd = ["codex", "exec", "--skip-git-repo-check", "-m", model, message]
     else:
-        sys.exit(f"unknown harness {harness!r}: use pi or claude")
+        sys.exit(f"unknown harness {harness!r}: use pi, claude or codex")
     return shlex.join(cmd)
 
 
