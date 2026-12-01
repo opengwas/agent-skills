@@ -318,6 +318,18 @@ Run a two-axis review: **Standards** and **Spec**, as defined by the `code-revie
   `lane.py prompt`.
 - **Re-review after fixes** only when the fixes changed behaviour. Otherwise re-verify
   cheaply as in step 6.
+- **Two review rounds at most, per ticket.** `lane.py review` refuses a third. A round that a
+  dead reviewer left `MISSING` doesn't count. When findings remain after round 2:
+  - **Serious** findings mean the approach is wrong, not unfinished: a wrong or silently
+    degraded answer, a broken contract, missing coverage for a failure class, or a design
+    that does not hold. Don't send another fix round. Stop the lane and rethink the ticket
+    with the user (AskUserQuestion): re-scope, re-split, or re-brief from scratch, on the
+    escalation model. Record the decision on the ticket and in the dashboard's decision log.
+    A rethought ticket starts a fresh lane, with its own two rounds.
+  - **Minor** findings (naming, wording, small duplication, a missing edge-case test that
+    no silent failure depends on) are accepted. Record each one, with its reason, in the
+    ticket report and the decision log, and merge. File a follow-up only if it meets the
+    board's filing bar.
 
 Review every ticket, small ones included. In practice it finds a real defect in most
 tickets: a cache that re-resolves on a revisit, a guard that runs before normalisation, a
@@ -360,6 +372,9 @@ Re-compute the frontier and launch whatever it opened.
    briefs, with the fixed point set to the base branch, run in a `final` ticket tab. The
    Standards brief also asks for duplication *across* tickets: one operation written in
    two lanes' code, which no per-ticket review can see. Fix the findings in one lane.
+   The final review has the same two-round limit as a ticket (step 7). Serious findings left
+   after its second round go to the user as a rethink of the epic's approach, not a third
+   round.
 
    If a finding sends a merged ticket's work back:
    - reopen the ticket with `gh issue reopen <n> --comment "<why>"`;
