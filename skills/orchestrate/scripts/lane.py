@@ -132,8 +132,11 @@ def save_layout(run_dir: Path, layout: dict) -> None:
 
 
 def pointer(brief: str, report: Path) -> str:
-    return (f"Read {brief} and do what it says. When you are finished, write your report to "
-            f"{report} as the brief describes, and reply with only that path.")
+    # A lane starts inside its worktree. Claude lanes otherwise call EnterWorktree on it, and a
+    # worktree outside .claude/worktrees/ stops them at a permission prompt for hours (2 Dec 2026).
+    return (f"You already run in your worktree; don't call EnterWorktree. Read {brief} and do "
+            f"what it says. When you are finished, write your report to {report} as the brief "
+            f"describes, and reply with only that path.")
 
 
 def suspects(pane_or_agent: str, *, agent: bool) -> list[str]:
