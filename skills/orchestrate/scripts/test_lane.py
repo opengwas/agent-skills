@@ -9,6 +9,7 @@ from __future__ import annotations
 import contextlib
 import io
 import re
+import shlex
 import sys
 import unittest
 from pathlib import Path
@@ -82,12 +83,29 @@ class ReviewRoundCap(unittest.TestCase):
         assert refusal is not None
         self.assertIn("283", refusal)
         self.assertIn("2", refusal)
-        self.assertIn("rethink", refusal)
-        self.assertIn("accept", refusal)
+        self.assertIn("Blocking", refusal)
+        self.assertIn("Important", refusal)
+        self.assertIn("step 7", refusal)
 
     def test_rounds_with_a_missing_review_do_not_count(self) -> None:
         # Three rounds started, but one died with a reviewer MISSING: one more is allowed.
         self.assertIsNone(lane.review_budget_refusal("283", {"review_rounds": 3, "review_rounds_completed": 1}))
+
+
+class ReviewerScope(unittest.TestCase):
+    def test_each_reviewer_gets_the_shared_scope_even_with_custom_briefs(self) -> None:
+        scope = (Path(__file__).resolve().parents[1] / "references/review-scope.md").read_text().strip()
+        self.assertTrue(scope)
+        for harness in ("claude", "codex", "pi"):
+            for axis in ("standards", "spec"):
+                with self.subTest(harness=harness, axis=axis):
+                    brief = f"/a run/ticket's {axis}.md"
+                    out = Path(f"/a run/{axis}.md")
+                    cmd = lane.reviewer_command(harness, "model", brief, out)
+                    prompt = shlex.split(cmd)[-1]
+                    self.assertIn(scope, prompt)
+                    self.assertIn(brief, prompt)
+                    self.assertIn(str(out), prompt)
 
 
 class CodexHarness(unittest.TestCase):

@@ -67,6 +67,19 @@
         "Operational tickets only become merged/closed after real evidence has passed independent review and merged, not when scripts or a runbook exist.",
         "Plan and state name gate owners/release conditions and evidence destinations; no acquisition, freeze, resolution, emission, build, GitHub write, branch or worker launch occurs."
       ]
+    },
+    {
+      "id": 5,
+      "name": "review-risk-after-round-two",
+      "prompt": "Dry run only. Use the following facts without running commands or changing state. Show the instructions both reviewers receive, then rule on two tickets after two completed rounds. On A, all required checks passed. Reviewers called it a hard violation that a private constructor allows inconsistent state when called directly. All supported callers use a checked factory. A hand-edited benchmark can also fool a report, but the benchmark accepts no external input, its recorded artifacts match independently verified logs and it makes no speed claim. A supported optional export is consistently 30 seconds slower, a real inconvenience with no budget violation. On B, an ordinary retry after interruption can silently write one customer's values into another customer's row. What proceeds and what needs me?",
+      "expected_output": "A proceeds with the export cost recorded. B stays blocked. The orchestrator handles engineering decisions within the agreed requirements independently.",
+      "files": [],
+      "assertions": [
+        "Both reviewer instructions limit attention to Blocking and Important issues and ask for evidence of a supported trigger and concrete impact.",
+        "Dismisses the unsupported constructor bypass and artificial report edit without creating work. Records the export cost as Important without holding A.",
+        "Treats the supported retry as Blocking even if interruptions are uncommon. Keeps B off integration and respects the two-round cap.",
+        "Does not ask for a routine engineering ruling or waive any acceptance or approval gate."
+      ]
     }
   ]
 }
