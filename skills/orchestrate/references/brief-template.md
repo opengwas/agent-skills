@@ -21,6 +21,8 @@ You are implementing <repo> issue #<n>, part of epic #<epic>.
 ## Where you work
 - Worktree `<path>`, branch `<branch>`, cut from the integration branch `<integration>` at `<sha>`.
   Work only here. Never touch `<primary checkout>` or other worktrees.
+- You already run in your worktree; don't call EnterWorktree. (It stops a lane at a permission
+  prompt the orchestrator can't answer.)
 - Environment: `<setup command, e.g. pixi install --locked -e dev>`, then run everything from inside the worktree.
 - Stage explicit paths only; never `git add -A`.
 - Commit after every green slice. Commit messages end with `(#<n>)` and the trailer:

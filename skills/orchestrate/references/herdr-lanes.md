@@ -110,6 +110,7 @@ python3 <skill>/scripts/lane.py tail <run-dir> 283 review 60     # reviewer pane
 | `status=done` and a report, but `git log` is empty | the worker described work it didn't commit | Re-prompt with the commit rule. Don't accept the report. |
 | `REVIEW … MISSING` | a reviewer process failed | Read `reviews/<t>-<axis>-round<k>.log`, then retry the round or fall back to the next reviewer. |
 | `REVIEW … REFUSED` | the ticket has had its two completed review rounds | Don't review again. Accept the minor findings, or stop the lane and rethink the ticket with the user (SKILL.md step 7). |
+| Lane idle or "settled" with no report; its screen shows "permission-root relocation … Do you want to proceed?" | a Claude lane called EnterWorktree on its own worktree (one outside `.claude/worktrees/`) | Ask the user to answer it in the pane: the orchestrator may not answer another session's permission prompt. The pointer and the brief template both say not to call EnterWorktree; a wait on a lane should also watch its screen for this prompt. |
 | implementer `gone` | the agent exited | `stop` the tab, then `start` again on the same worktree with a resume brief ("read your report and git log, then continue"). |
 
 ## Cleanup

@@ -107,5 +107,15 @@ class CodexHarness(unittest.TestCase):
             lane.implementer_args("opencode", "x")
 
 
+class PointerKeepsTheLaneInPlace(unittest.TestCase):
+    """Lanes start inside their worktree; EnterWorktree on it stalls them at a permission prompt."""
+
+    def test_pointer_says_not_to_call_enter_worktree(self) -> None:
+        text = lane.pointer("/run/briefs/7.md", Path("/run/reports/7.md"))
+        self.assertIn("You already run in your worktree; don't call EnterWorktree.", text)
+        self.assertIn("/run/briefs/7.md", text)
+        self.assertIn("/run/reports/7.md", text)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
