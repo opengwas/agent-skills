@@ -1,104 +1,74 @@
 # Reviewer briefs
 
-These two briefs carry the `code-review` skill's two axes. `lane.py review` runs them in
-parallel, as separate one-shot processes in the ticket's reviewer pane. Use whichever
-reviewer the chain gives you: `gpt-6.2-sol` or `gpt-6.2-astra` on the Codex CLI, or Claude
-Opus 5.5 on Claude Code (always Opus when Codex implemented the ticket). The briefs are the same for both.
+Write each brief to `briefs/<n>-review-{standards,spec}.md`. Run the two axes
+independently with the reviewer chain in SKILL.md. Use the same templates for
+ticket reviews, re-reviews and final review, changing the comparison base as needed.
 
-The axes stay separate on purpose. Code can follow every standard and still build the
-wrong thing, or build the right thing in breach of the standards. One reviewer doing both
-lets one finding mask the other.
-
-Write each brief to `briefs/<n>-review-{standards,spec}.md`.
+Both reviewers receive [the shared review scope](review-scope.md) automatically
+through `lane.py review`. Include that text in any manual dispatch. Use the
+`code-review` skill for review techniques. The shared scope governs which issues
+to investigate and report. Prefer a few concrete checks of real workflows over
+lists of hypothetical failure modes.
 
 ## Standards reviewer
 
 ```markdown
-# Standards review of #<n>. Read-only: don't edit, commit or push anything.
+# Standards review of #<n>
 
-Work in `<worktree>`.
-- Diff: `git diff <integration>...HEAD` (three-dot, against the merge-base).
-- Commits: `git log <integration>..HEAD --oneline`.
+Work read-only in `<worktree>`. Review `git diff <integration>...HEAD` and
+`git log <integration>..HEAD --oneline`. Focus only on Blocking and Important
+issues under the shared review scope.
 
-Standards sources:
-- `CONTRIBUTING.md`, plus `CLAUDE.md` or `AGENTS.md` if present;
-- `CONTEXT.md` (its vocabulary and its _Avoid_ lists);
-- the ADRs the diff touches or cites.
+Read CONTRIBUTING.md, CLAUDE.md or AGENTS.md, CONTEXT.md and the relevant ADRs.
+Check the owners in `<run-dir>/briefs/<n>.md` against the code and the report
+at `<run-dir>/reports/<n>.md`.
 
-Also apply the smell baseline in `~/.agents/skills/code-review/SKILL.md` (section 3). Every smell is a labelled judgement call, and a documented repo standard overrides it.
+Prioritise <specific supported workflows and concrete risks>.
+- Check existing owners, component boundaries and the code-review smell baseline
+  where they affect those risks. For duplicate logic, trace how the two paths
+  could diverge and what that would change. Cite any binding rule and its source.
+- Check that tests reach the relevant behaviour and would catch a material regression.
+- Compare base and head timings with the logs. Investigate growth over 20% or
+  30 seconds, or a new test over 5 seconds. Account for noise and the value of
+  the coverage. Report only a meaningful cost or an unmet requirement. A missing
+  timing matters if it prevents verification of a required claim.
 
-Look hard at:
-<the orchestrator's specific worries for this ticket, e.g. a lock's scope, a silent default, duplicated helpers, test independence>
-
-**Owners and YAGNI.** Each operation has one owner, the function or module that does it.
-- The brief lists the owners the lane was told to call, and where new code goes:
-  `<run-dir>/briefs/<n>.md`. The report's **Owners** line says what it called and what it added.
-- For every function, class and constant the diff adds, search `<integration>` for code
-  that already does the job (`git grep`, by name and by what it computes). A copy, a
-  near-copy, or a re-derivation of what an owner computes is a hard violation: name the
-  owner to call instead.
-- Flag code beyond the ticket: options nothing uses, a layer with one caller, generality
-  for a later ticket.
-- Flag new code placed outside the component that owns its concern, and new imports
-  between components that the repo's architecture doesn't allow.
-
-**Test cost.** Efficient tests are a standard here.
-- The implementer's report gives base and head timings for the affected suites, and the
-  full-suite wall time: `<run-dir>/reports/<n>.md`.
-- Check them against the logs it cites. Flag any suite more than 20% or 30 s slower, and any
-  new test slower than 5 s.
-- For each flagged item, judge whether the cost is needed on every run. If it isn't, name
-  the fix: a smaller fixture, shared or session-scoped setup, a slow marker or tier, or
-  mocking an expensive boundary that isn't under test.
-- Flag a missing timing as a finding in itself.
-
-Report to `<run-dir>/reviews/<n>-standards.md`, at most 400 words, then reply with only that path.
-- (a) Each violation of a documented standard: cite the file and the rule, and quote the hunk.
-- (b) Each baseline smell: name it and quote the hunk.
-Mark each finding as a hard violation or a judgement call. Skip anything the repo's tooling already enforces.
+Write up to 400 words to `<run-dir>/reviews/<n>-standards.md` using the shared
+severity and evidence rules. Reply with only the path.
 ```
 
 ## Spec reviewer
 
 ```markdown
-# Spec review of #<n>. Read-only: don't edit, commit or push anything.
+# Spec review of #<n>
 
-Work in `<worktree>`.
-- Diff: `git diff <integration>...HEAD`.
-- Commits: `git log <integration>..HEAD --oneline`.
+Work read-only in `<worktree>`. Review `git diff <integration>...HEAD` and
+`git log <integration>..HEAD --oneline`. Focus only on Blocking and Important
+issues under the shared review scope.
 
-Spec sources:
-- `gh issue view <n> --comments`. Comments may amend the acceptance criteria; the latest decision wins.
-- <ADR paths and the lines that bind this ticket>.
-- The orchestrator's brief at `<run-dir>/briefs/<n>.md` (scope, files, owners, seams).
+Read `gh issue view <n> --comments`, <binding ADRs> and
+`<run-dir>/briefs/<n>.md`. Apply the latest owner decisions.
 
-The implementer made these decisions; judge each one against the spec:
-<numbered list from the implementer's report>
+Check the implementer's decisions against the spec.
+<numbered decisions from the report>
 
-Verify claims against the code, not the commit messages:
-<specific checks, e.g. "re-run the regeneration diff with your own rewrite, not the implementer's function", "check that X is refused">
+Verify the claims against the code and independent evidence.
+<specific supported inputs, acceptance checks and release or recovery paths>
 
-Report to `<run-dir>/reviews/<n>-spec.md`, at most 400 words, then reply with only that path.
-- (a) Requirements missing or only partly done.
-- (b) Behaviour nobody asked for (scope creep).
-- (c) Requirements that look implemented but are wrong.
-Quote the spec line for each finding.
+Trace incomplete requirements, incorrect behaviour and material scope changes
+to an actual caller or contract. Cite the applicable requirement for each finding.
+Distinguish a flaw in the evidence used for this ticket from a hypothetical way
+to falsify an artifact outside the supported workflow.
+
+Write up to 400 words to `<run-dir>/reviews/<n>-spec.md` using the shared severity
+and evidence rules. Reply with only the path.
 ```
 
-## Ruling on the findings
+## Orchestrator ruling
 
-You are the judge. For each finding, decide fix, accept with a reason, or reject with a
-reason. Then write the fix list.
-
-Give extra weight to these findings, because they recur:
-- a second implementation of an operation that already has an owner, including two lanes
-  each writing the same helper;
-- code beyond the ticket: options, layers or generality nothing asked for;
-- silent defaults or fallbacks in place of a loud failure;
-- tests that can't fail: tautological expectations, or fixtures that never reach the code path;
-- a cache, resume or reuse path that recomputes or diverges on revisit;
-- guards applied before normalisation, not after;
-- contract changes landing without their spec;
-- vocabulary the glossary says to avoid;
-- test time that grew without a reason. Accept growth only when the test can't be cheaper
-  and must run every time; otherwise send the cheaper form as a fix.
+Apply [step 7](../SKILL.md#7-review-each-ticket-before-it-merges) independently.
+For example, a private constructor that fails only when a caller bypasses the
+checked factory can be dismissed if no supported caller takes that route.
+If a normal resume path reconstructs the same invalid state and silently writes
+to the wrong row, that is Blocking. A repeatable, recoverable slowdown on a
+legitimate input can be Important. A binding performance target still applies.

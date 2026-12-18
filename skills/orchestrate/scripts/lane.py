@@ -252,8 +252,9 @@ def prompt(run_dir: Path, ticket: str, brief: str) -> int:
 
 
 def reviewer_command(harness: str, model: str, brief: str, out: Path) -> str:
-    message = (f"Read {brief} and do what it says. Write your review to {out} as the brief describes, "
-               f"and reply with only that path.")
+    scope = (Path(__file__).resolve().parents[1] / "references/review-scope.md").read_text().strip()
+    message = (f"Read {brief} for your review assignment.\n\n{scope}\n\n"
+               f"Write your review to {out} and reply with only that path.")
     if harness == "pi":
         cmd = ["pi", "-p", "--model", model, "--no-session", "--thinking", "high", message]
     elif harness == "claude":
@@ -265,9 +266,7 @@ def reviewer_command(harness: str, model: str, brief: str, out: Path) -> str:
     return shlex.join(cmd)
 
 
-#: A ticket gets at most this many completed review rounds (SKILL.md step 7). Serious findings
-#: left after the last one mean the ticket is rethought, not reviewed again; minor ones are
-#: recorded and accepted.
+#: SKILL.md step 7 governs the disposition of findings at the cap.
 MAX_REVIEW_ROUNDS = 2
 
 
@@ -279,10 +278,9 @@ def review_budget_refusal(ticket: str, lane: dict) -> str | None:
     if done < MAX_REVIEW_ROUNDS:
         return None
     return (f"ticket {ticket} has had {done} completed review rounds, the most it gets "
-            f"({MAX_REVIEW_ROUNDS}). Do not review it again. Serious findings left: stop the lane "
-            "and rethink the ticket with the user (re-scope, re-split or re-brief). Minor findings "
-            "left: accept them, recording each with its reason in the ticket report and the "
-            "decision log, and merge.")
+            f"({MAX_REVIEW_ROUNDS}). Apply SKILL.md step 7. Only confirmed Blocking findings "
+            "hold the lane. Record or defer Important findings and dismiss lower risks. "
+            "Ask the user only for decisions or approvals that require them.")
 
 
 def review(run_dir: Path, ticket: str, harness: str, model: str, standards: str, spec: str) -> int:

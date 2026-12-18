@@ -90,7 +90,7 @@ in this shape:
 
 ## Fix-round prompt (same lane)
 
-Send it with `lane.sh prompt <name> <file>`. Write the fix list to `briefs/<n>-fix<k>.md`
+Send it with `lane.py prompt <run-dir> <n> <file>`. Write the fix list to `briefs/<n>-fix<k>.md`
 and keep it in this shape:
 
 ```markdown
@@ -99,12 +99,11 @@ Review fixes for #<n>. Same rules as your brief: TDD for behaviour changes, comm
 ## Rulings on your decisions
 - <decision>: accepted / changed to <…>, because <…>.
 
-## Must fix
-1. <finding, with file:line and the rule or spec line it breaks, and the fix you want>
-…
+## Confirmed blockers
+1. <file and line, supported trigger, concrete impact or unmet requirement, smallest fix and check>
 
-## Clean-ups
-- <…>
+## Important issues included in this fix, if any
+- <only straightforward changes in the same scope>
 
 Then run the affected suites, merge `<integration>`, run the full suite once, and update `<run-dir>/reports/<n>.md` (append a "Fix round <k>" section). Reply with only the path.
 ```

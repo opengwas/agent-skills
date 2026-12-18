@@ -303,42 +303,42 @@ pane scrollback; it is the most expensive way to learn little.
 
 ### 7. Review each ticket before it merges
 
-Run a two-axis review: **Standards** and **Spec**, as defined by the `code-review` skill.
+Review every ticket on the **Standards** and **Spec** axes of the `code-review` skill.
 
 - **Fixed point:** the integration branch.
 - **Reviewers:**
   - Write both briefs from [references/review-briefs.md](references/review-briefs.md).
+    Direct each reviewer to focus only on **Blocking** and **Important** issues.
+    [Review scope](references/review-scope.md) defines these levels and the evidence
+    required. `lane.py review` sends it to both reviewers on every round. Include
+    it verbatim if dispatching by hand.
   - Run `lane.py review <run-dir> <t> <harness> <model> <standards brief> <spec brief>` in
     the background. Both axes run in parallel in the ticket's reviewer pane, as separate
     read-only processes. They write `reviews/<t>-standards.md` and `reviews/<t>-spec.md`.
   - Use the first live model of the reviewer chain.
-- **Test cost** is part of the Standards axis. The reviewer compares the implementer's
-  base-against-head suite timings and flags growth past the thresholds in the brief. Some
-  growth is justified, such as a new real-data guard. Then the question is whether it is
-  needed on every run, or belongs behind a marker or in a slower tier.
-- **Rule on the findings.** You are the judge, not a relay. For each finding, decide fix,
-  accept or reject, and settle the design questions it raises (state the choice and the
-  reason).
-- **Send fixes.** Write a numbered fix list and send it to the **same lane**, with
-  `lane.py prompt`.
-- **Re-review after fixes** only when the fixes changed behaviour. Otherwise re-verify
-  cheaply as in step 6.
-- **Two review rounds at most, per ticket.** `lane.py review` refuses a third. A round that a
-  dead reviewer left `MISSING` doesn't count. When findings remain after round 2:
-  - **Serious** findings mean the approach is wrong, not unfinished: a wrong or silently
-    degraded answer, a broken contract, missing coverage for a failure class, or a design
-    that does not hold. Don't send another fix round. Stop the lane and rethink the ticket
-    with the user (AskUserQuestion): re-scope, re-split, or re-brief from scratch, on the
-    escalation model. Record the decision on the ticket and in the dashboard's decision log.
-    A rethought ticket starts a fresh lane, with its own two rounds.
-  - **Minor** findings (naming, wording, small duplication, a missing edge-case test that
-    no silent failure depends on) are accepted. Record each one, with its reason, in the
-    ticket report and the decision log, and merge. File a follow-up only if it meets the
-    board's filing bar.
-
-Review every ticket, small ones included. In practice it finds a real defect in most
-tickets: a cache that re-resolves on a revisit, a guard that runs before normalisation, a
-silent default.
+- **Judge practical risk yourself.** Apply the same scope to both reports, including
+  older findings when resuming. Check how a supported workflow reaches the failure,
+  what would actually go wrong, and whether the proposed fix is proportionate.
+  Verify the strongest claims cheaply. Reclassify or dismiss findings independently
+  of reviewer labels or agreement. A test-time threshold prompts investigation.
+  It establishes severity only when the cost is material or a required budget fails.
+- **Blocking** findings you confirm must be resolved before merge. Keep explicit
+  acceptance criteria, required checks, owner approvals and operational gates intact.
+- **Important** findings can join an existing fix when straightforward and in scope.
+  Otherwise record the impact and reason for deferral once and proceed. Never hold
+  a ticket, schedule another round or ask the user solely for these findings.
+- **Minor or speculative** findings need no work, ticket, log entry or user decision.
+  Drop them even if a reviewer calls them hard violations.
+- **Send fixes** as a numbered list to the same lane with `lane.py prompt`. Re-review
+  behaviour changes within the budget. Otherwise verify cheaply as in step 6.
+- **Two completed rounds at most per ticket.** A round with a `MISSING` review
+  can be retried. After round two, proceed if no confirmed blocker remains and
+  the gates pass. With a confirmed blocker, stop the affected lane. Decide a
+  materially different approach yourself where the existing requirements settle
+  it. Ask the user only for a genuine product, scientific, architectural or
+  operational choice or a required approval. Record the decision on the ticket
+  and dashboard. A genuinely re-scoped ticket gets a fresh lane on the escalation
+  model. Never restart just to obtain another review of the same approach.
 
 ### 8. Decisions
 
@@ -346,9 +346,9 @@ Workers hit spec gaps. A good brief tells them to stop and report rather than gu
 
 - **Decide yourself** anything a sensible default, the ADRs or the code can settle. Say
   what you decided and why, in the fix list and in the dashboard's decision log.
-- **Ask the user** (AskUserQuestion) only for real product or scientific choices,
-  especially ones that change acceptance criteria or published data. Present options with
-  counts and examples taken from the worker's measurement, and a recommendation.
+- **Ask the user** (AskUserQuestion) only for decisions or approvals that require them
+  under step 7, especially changes to acceptance criteria or published data. Give a
+  recommendation and illustrate the options with the worker's measurements.
 - **Record every decision** on the ticket as a comment, and in an ADR clarification note if
   it refines a decision record. Do this at the moment of decision, not at the end.
 
@@ -375,13 +375,12 @@ Re-compute the frontier and launch whatever it opened.
    10% ticket by ticket, or fix it before marking the PR ready.
 2. Review the whole integration branch against the base branch. Use the same two
    briefs, with the fixed point set to the base branch, run in a `final` ticket tab. The
-   Standards brief also asks for duplication *across* tickets: one operation written in
-   two lanes' code, which no per-ticket review can see. Fix the findings in one lane.
-   The final review has the same two-round limit as a ticket (step 7). Serious findings left
-   after its second round go to the user as a rethink of the epic's approach, not a third
-   round.
+   Standards brief also checks for material risks across tickets, including
+   duplicate implementations that can produce inconsistent results. Apply the
+   same review scope, rulings and two-round limit as step 7. Route confirmed
+   blockers to one lane.
 
-   If a finding sends a merged ticket's work back:
+   If a confirmed blocker sends a merged ticket's work back:
    - reopen the ticket with `gh issue reopen <n> --comment "<why>"`;
    - set its status to `fixing` in `state.json`.
 
@@ -429,8 +428,8 @@ Re-compute the frontier and launch whatever it opened.
   except for a Store build operation whose command, host, budget and publication
   effect the user explicitly approved under [the Store build gates](references/store-builds.md).
   If a permission prompt blocks an action, stop and tell the user why it's needed.
-- **File few tickets.** Each note a lane reports outside its ticket, and each review
-  finding outside the ticket, ends one of three ways:
+- **File few tickets.** Apply step 7's threshold first. A qualifying issue
+  outside the ticket ends one of three ways:
   - **fixed** in that lane, when it is small and in files the lane touches;
   - **filed**, when it meets the tracker's filing bar (in the opengwas repos, the board
     README's conventions);
