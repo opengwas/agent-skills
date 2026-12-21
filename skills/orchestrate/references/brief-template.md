@@ -54,8 +54,8 @@ acceptance criteria, with new code in small modules behind narrow interfaces.
 This project exists to make large data fast. Correct but slow is a defect.
 - Largest real input: `<Store / panel>`. Budget: ≤ <wall time> on <n> workers, each plane
   read at most once (≤ <bytes read>), memory ≤ <GB>.
-- Design for it from the first commit: parallel across the workers by default (spawned
-  processes for CPU work), one banded pass that feeds every consumer, vectorised numpy, no
+- Design for it from the first commit: parallel across the workers by default (the
+  repo's sanctioned process pool: `<pool owner>`), one banded pass that feeds every consumer, vectorised numpy, no
   Python loop over cells, variants or Analyses, no whole plane held in memory. Use
   `<shared banded / parallel reader>`; don't write a loop beside it.
 - Seam: a test on a small input that counts reads of each plane and fails on a re-read,
