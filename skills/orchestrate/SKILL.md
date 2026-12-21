@@ -33,6 +33,13 @@ gates; code completion alone does not complete these tickets.
   `orch - <epic name>`. Each ticket gets a tab labelled for it (`#283 freeze`) with two
   panes: the **implementer** on the left and the **reviewer** on the right. A ticket's
   implementer keeps its context across review rounds, so a fix round costs only the delta.
+- **Performance is a requirement, not a polish.** Where the repo exists to move large data
+  fast (the opengwas repos do), a correct pass that is slow at real scale is a defect.
+  Every data-path brief states a budget on the largest real input (wall time, bytes read,
+  workers) and the design that meets it: parallel by default, each plane read once in
+  bands, vectorised, memory bounded by the band. Tests count reads on small inputs; the
+  real-scale timing is measured once, before merge. A long run is never the answer to
+  slow code. This costs no extra round: the checks are tests and a Standards checklist.
 - **Test time is a budget.** A fast suite is what keeps every later lane cheap. Measure it
   at the start, at every merge and at the end. Each review asks whether a ticket's slowdown
   is justified.
@@ -217,6 +224,11 @@ frontier:
 - **Schedule real conflicts.** Where two tickets must edit the same region, serialise them,
   or have the later one merge the earlier one's branch and resolve. Decide the merge order
   now.
+- **Budgets.** For each frontier ticket that reads or writes Store-scale data, set its
+  performance budget in the brief: the largest real input it serves, a target wall time and
+  read volume, and the shared banded or parallel reader it must use (from the survey's
+  owners). The survey lists those readers as owners like any other operation. Tickets that
+  move no data (CLI, docs, glue) get none.
 - **Seams.** The `tdd` skill tests only at agreed seams. Derive each ticket's seams from
   its acceptance criteria, write them into the brief, and list them on the dashboard so the
   user can object. Treat silence as agreement, and don't ask per ticket.
@@ -294,7 +306,9 @@ pane scrollback; it is the most expensive way to learn little.
    branch, and confirm the test-log path the report cites exists and says what the report
    says. Check that protected paths are untouched.
 
-   Check the report's test timings, base against head, for the affected suites.
+   Check the report's test timings, base against head, for the affected suites. For a
+   data-path ticket, check the measured wall time, bytes read and workers used against
+   its budget, and that the read-count test exists and was seen to fail.
 
    Workers misreport. One counted test suites from a notification it never checked.
    Workers also leak brief phrasing into docs ("measure it, do not claim it") and
@@ -322,6 +336,9 @@ Review every ticket on the **Standards** and **Spec** axes of the `code-review` 
   Verify the strongest claims cheaply. Reclassify or dismiss findings independently
   of reviewer labels or agreement. A test-time threshold prompts investigation.
   It establishes severity only when the cost is material or a required budget fails.
+  On a data path, a structural cost is Blocking (see the review scope): fix it while
+  the code is fresh. A measured miss within about 2× of a budget, in code already
+  structured correctly, is Important.
 - **Blocking** findings you confirm must be resolved before merge. Keep explicit
   acceptance criteria, required checks, owner approvals and operational gates intact.
 - **Important** findings can join an existing fix when straightforward and in scope.

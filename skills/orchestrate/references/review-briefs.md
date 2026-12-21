@@ -28,6 +28,10 @@ Prioritise <specific supported workflows and concrete risks>.
   where they affect those risks. For duplicate logic, trace how the two paths
   could diverge and what that would change. Cite any binding rule and its source.
 - Check that tests reach the relevant behaviour and would catch a material regression.
+- On a data path, check cost at the largest real input: how many times each plane is
+  read, whether the pass uses its workers, what it holds in memory, and the measured
+  wall time against the brief's budget. Use the size arithmetic where no measurement
+  exists (rows × passes × bytes).
 - Compare base and head timings with the logs. Investigate growth over 20% or
   30 seconds, or a new test over 5 seconds. Account for noise and the value of
   the coverage. Report only a meaningful cost or an unmet requirement. A missing

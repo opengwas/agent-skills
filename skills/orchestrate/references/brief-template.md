@@ -50,6 +50,20 @@ call what you find. When an owner nearly fits, extend it in place if it is in yo
 otherwise stop and report. Build the YAGNI version: the smallest change that meets the
 acceptance criteria, with new code in small modules behind narrow interfaces.
 
+## Performance budget (data-path tickets; delete otherwise)
+This project exists to make large data fast. Correct but slow is a defect.
+- Largest real input: `<Store / panel>`. Budget: ≤ <wall time> on <n> workers, each plane
+  read at most once (≤ <bytes read>), memory ≤ <GB>.
+- Design for it from the first commit: parallel across the workers by default (spawned
+  processes for CPU work), one banded pass that feeds every consumer, vectorised numpy, no
+  Python loop over cells, variants or Analyses, no whole plane held in memory. Use
+  `<shared banded / parallel reader>`; don't write a loop beside it.
+- Seam: a test on a small input that counts reads of each plane and fails on a re-read,
+  and one that runs with more than one worker and checks the work was split.
+- Before you report, measure once on the real input with `<timing instrument>`: wall time,
+  bytes read, workers used, peak memory. If the design can't meet the budget, stop and
+  report the measurement and the cause; don't ask for a longer run.
+
 ## TDD: pre-agreed seams
 Use the `tdd` skill. Test only at these seams; write each test first and watch it fail:
 1. <seam: public interface + behaviour>
@@ -80,6 +94,8 @@ Write `<run-dir>/reports/<n>.md`, then reply with only that path. Keep it to abo
 in this shape:
 - **Result:** one sentence.
 - **Evidence:** suite counts with log paths, verification diffs with paths, and the test you saw fail first.
+- **Performance:** (data-path tickets) the real-input measurement against the budget, and
+  the read-count test you saw fail first.
 - **Test time:** for each affected suite, base and head seconds, and the full-suite wall time; justify any growth.
 - **Commits:** the hashes and subjects.
 - **Owners:** each existing owner you called; each new function you wrote, with the search that found no owner for it.
