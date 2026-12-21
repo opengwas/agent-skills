@@ -273,12 +273,14 @@ MAX_REVIEW_ROUNDS = 2
 def review_budget_refusal(ticket: str, lane: dict) -> str | None:
     """Why another review round of `ticket` is refused, or None when one is allowed. Only rounds
     whose two reviews were both written count: a round a dead reviewer left MISSING is retried
-    free."""
+    free. The owner may allow a ticket more rounds: `max_review_rounds` on its lane in
+    herdr.json overrides the default."""
     done = int(lane.get("review_rounds_completed", 0))
-    if done < MAX_REVIEW_ROUNDS:
+    limit = int(lane.get("max_review_rounds", MAX_REVIEW_ROUNDS))
+    if done < limit:
         return None
     return (f"ticket {ticket} has had {done} completed review rounds, the most it gets "
-            f"({MAX_REVIEW_ROUNDS}). Apply SKILL.md step 7. Only confirmed Blocking findings "
+            f"({limit}). Apply SKILL.md step 7. Only confirmed Blocking findings "
             "hold the lane. Record or defer Important findings and dismiss lower risks. "
             "Ask the user only for decisions or approvals that require them.")
 
@@ -361,7 +363,7 @@ def main(argv: list[str]) -> int:
             lane = layout["tickets"].get(ticket, {})
             agent = herdr("agent", "get", find_agent(run_dir, ticket), check=False).get("result", {}).get("agent", {})
             print(f"{ticket}\t{lane.get('tab', '?')} {lane.get('label', '')}\timplementer={agent.get('agent_status', 'gone')}"
-                  f"\treview_rounds={lane.get('review_rounds_completed', 0)}/{MAX_REVIEW_ROUNDS}"
+                  f"\treview_rounds={lane.get('review_rounds_completed', 0)}/{lane.get('max_review_rounds', MAX_REVIEW_ROUNDS)}"
                   f" (started {lane.get('review_rounds', 0)})")
         return 0
     if cmd == "tail":
